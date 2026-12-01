@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
+<style>
+@font-face{font-family:Pixelify;src:url(pixelify.ttf)}
+html,body{margin:0;background:transparent;overflow:hidden;font:14px/1.45 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+button,input{font:inherit;color:inherit}
+#wrap{padding:12px 20px 20px}
+.card{width:300px;border-radius:18px;padding:16px;color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.45);animation:pop .35s cubic-bezier(.2,1.4,.4,1);transition:opacity .8s}
+.card.out{opacity:0}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.card.dark{background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,.15)),url(led.jpg) 50% 0/cover #000}
+.card.light{color:#14171c;background:#f6f7f9 radial-gradient(circle,#b9c3d0 1.2px,transparent 1.5px) 0 0/6px 6px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.card.image{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),var(--pic) center/cover #000}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ch b{font-family:Pixelify,"Segoe UI",sans-serif;font-weight:600;font-size:24px}
+.ch button{border:0;background:none;opacity:.7;width:28px;height:28px;cursor:pointer;border-radius:8px}
+.q{font-weight:600;font-size:15px;margin:0 0 10px}
+.crow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.45);margin-bottom:6px;cursor:pointer;font-weight:500;width:100%;border:0;text-align:left}
+.light .crow{background:rgba(0,0,0,.05)}
+.crow.done{background:rgba(124,196,232,.35)}.light .crow.done{background:rgba(124,196,232,.45)}
+.crow.done span:last-child{text-decoration:line-through}
+.chk{width:20px;height:20px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;flex:none;opacity:.9}
+.done .chk{background:#7cc4e8;border-color:#7cc4e8;opacity:1}
+.chk svg{width:11px;height:11px;display:none;color:#000}.done .chk svg{display:block}
+.more{font-size:12px;opacity:.75;margin:0 0 6px}
+.add{display:flex;gap:8px;margin:6px 0 8px}
+.add input{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid transparent;background:rgba(0,0,0,.45);padding:0 10px}
+.light .add input{background:rgba(0,0,0,.05)}
+.add input:focus{outline:none;border-color:#7cc4e8}
+.add button{height:36px;border:0;border-radius:18px;padding:0 14px;background:#7cc4e8;color:#000;font-weight:600;cursor:pointer}
+.foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:4px 0 8px;gap:8px}
+.foot span{opacity:.8;font-size:11px}
+.foot button{border:0;background:none;font-weight:600;cursor:pointer;padding:0;font-size:12px}
+.foot .go{color:#7cc4e8}.light .foot .go{color:#1f6f99}
+.foot .no{opacity:.75}
+.bar{height:3px;border-radius:2px;background:#7cc4e8;transform-origin:left}
+.light .bar{background:#1f6f99}
+</style>
+</head>
+<body>
+<div id="wrap"><div class="card dark" id="card"></div></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const checkIn = new URLSearchParams(location.search).get('checkin') === '1';
+const DURATION = checkIn ? 25 : 10;
+const tick = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 6.5l2.6 2.5L10 3"/></svg>';
+let deadline = Date.now() + DURATION * 1000, closing = false, built = false;
+const card = $('#card');
+const extend = () => { deadline = Date.now() + DURATION * 1000; };
+
+function styleFor(s){
+  if (s.popBg === 'dark' || s.popBg === 'light') return s.popBg;
+  if (s.popBg === 'image' && s.bgUrl) return 'image';
+  return s.systemDark ? 'dark' : 'light';
+}
+function render(s){
+  const style = styleFor(s);
+  card.className = 'card ' + style + (closing ? ' out' : '');
+  if (style === 'image') card.style.setProperty('--pic', `url("${s.bgUrl}")`);
+  const open = s.items.filter(t => !t.done).length;
+  const rows = s.items.slice(0, 6).map(t => `<button class="crow${t.done?' done':''}" data-id="${esc(t.id)}"><span class="chk">${tick}</span><span>${esc(t.text)}</span></button>`).join('');
+  const typed = built && checkIn && $('#addIn') ? $('#addIn').value : '';
+  card.innerHTML = `<div class="ch"><b>${checkIn ? 'Hey!' : (open ? 'To do · ' + open : 'All clear')}</b><button data-act="close" aria-label="Close">✕</button></div>
+    ${checkIn ? '<p class="q">Anything I should remind you about today?</p>' : (s.items.length ? '' : '<p class="q" style="font-weight:400">Nothing on your list. Nice work.</p>')}
+    ${rows}
+    ${s.items.length > 6 ? `<p class="more">+ ${s.items.length - 6} more</p>` : ''}
+    ${checkIn ? '<form class="add" id="addForm"><input id="addIn" placeholder="Type a task, press Enter" aria-label="New task" autocomplete="off" maxlength="300"><button type="submit">Add</button></form>' : ''}
+    <div class="foot">${checkIn
+      ? '<button class="no" data-act="close">Not today</button><button class="go" data-act="open">Open KAT-TODO</button>'
+      : `<span>${s.items.some(t => t.done) ? "Ticked ones leave on the cat's next visit." : 'Tick what you finished.'}</span><button class="go" data-act="open">Open</button>`}</div>
+    <div class="bar" id="bar"></div>`;
+  if (checkIn) {
+    const inp = $('#addIn'); inp.value = typed;
+    inp.addEventListener('input', extend);
+    $('#addForm').addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim(); inp.value = ''; if (v) kat.add(v); extend(); });
+    setTimeout(() => inp.focus(), built ? 0 : 250);
+  }
+  built = true;
+  requestAnimationFrame(() => kat.cardSize(document.getElementById('wrap').offsetHeight));
+}
+card.addEventListener('click', e => {
+  const row = e.target.closest('[data-id]'); if (row) { kat.toggle(row.dataset.id); extend(); return; }
+  const act = e.target.closest('[data-act]');
+  if (act) finish(act.dataset.act === 'open');
+});
+function finish(openMain){
+  if (closing) return; closing = true;
+  if (openMain) { kat.cardOpen(); return; }
+  card.classList.add('out'); setTimeout(() => kat.cardClose(), 820);
+}
+kat.onState(render);
+kat.getState().then(render);
+setInterval(() => {
+  const left = Math.max(0, (deadline - Date.now()) / (DURATION * 1000));
+  const bar = $('#bar'); if (bar) bar.style.transform = `scaleX(${left})`;
+  if (left <= 0) finish(false);
+}, 100);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+html,body{margin:0;width:160px;height:128px;background:transparent;overflow:hidden;user-select:none}
+#c{width:160px;height:128px;cursor:pointer;image-rendering:pixelated;background:url(cat.png) 0 0/3840px 128px no-repeat;
+  filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
+#c.poof{animation:poof .3s steps(3) forwards}
+@keyframes poof{to{opacity:0;transform:scale(.2) translateY(-20px)}}
+</style>
+</head>
+<body>
+<div id="c" role="button" aria-label="Catch the cat"></div>
+<script src="coat.js"></script>
+<script>
+{
+const c = document.getElementById('c');
+let flip = false;
+kat.getState().then(async s => { c.style.backgroundImage = `url(${await KatCoat.paint(KatCoat.fromState(s))})`; });
+kat.onCatFrame(({ frame, flip: f }) => {
+  c.style.backgroundPosition = `${-frame * 160}px 0`;
+  if (f !== flip) { flip = f; c.style.transform = f ? 'scaleX(-1)' : ''; }
+});
+c.addEventListener('mousedown', () => { c.classList.add('poof'); kat.catCaught(); });
+}
+</script>
+</body>
+</html>
