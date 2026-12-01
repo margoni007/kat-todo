@@ -1,0 +1,9 @@
+.DS_Store
+xcuserdata/
+build/
+!windows/build/
+DerivedData/
+node_modules/
+dist/
+*.zip
+*.exe
