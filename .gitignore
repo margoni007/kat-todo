@@ -7,3 +7,6 @@ node_modules/
 dist/
 *.zip
 *.exe
+windows/playwright-report/
+windows/test-results/
+mac/.build/

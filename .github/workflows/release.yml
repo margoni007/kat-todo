@@ -1,0 +1,177 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-version:
+    name: Verify tag matches app versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check tag matches package.json and MARKETING_VERSION
+        env:
+          TAG_VERSION: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tag = process.env.TAG_VERSION.replace(/^v/, "");
+            const pkg = JSON.parse(fs.readFileSync("windows/package.json", "utf8"));
+            const pbx = fs.readFileSync("mac/KAT-TODO.xcodeproj/project.pbxproj", "utf8");
+            const macVersions = [...pbx.matchAll(/MARKETING_VERSION\s*=\s*([^;]+);/g)].map(m =>
+              m[1].trim().replace(/^"(.*)"$/, "$1")
+            );
+            if (!macVersions.length) throw new Error("No MARKETING_VERSION found in mac/KAT-TODO.xcodeproj/project.pbxproj");
+            const uniqueMac = [...new Set(macVersions)];
+            console.log({ tag, win: pkg.version, mac: uniqueMac });
+            if (pkg.version !== tag) {
+              throw new Error(`windows/package.json version (${pkg.version}) does not match tag (${tag})`);
+            }
+            if (uniqueMac.length !== 1 || uniqueMac[0] !== tag) {
+              throw new Error(`project.pbxproj MARKETING_VERSION (${uniqueMac.join(", ")}) does not match tag (${tag})`);
+            }
+          '
+
+  test-windows:
+    name: Verify Windows lint, unit & UI tests
+    needs: verify-version
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
+
+  build-mac:
+    name: Build macOS Universal zip
+    needs: verify-version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify cross-platform assets match
+        run: node scripts/sync-assets.mjs --verify
+      - name: Run Swift tests
+        run: swift test --package-path mac
+      - name: Build Universal Release app
+        run: |
+          xcodebuild build \
+            -project mac/KAT-TODO.xcodeproj \
+            -target KatTodo \
+            -configuration Release \
+            CONFIGURATION_BUILD_DIR="$PWD/mac/DerivedData/Build/Products/Release" \
+            OBJROOT="$PWD/mac/DerivedData/Build/Intermediates" \
+            SYMROOT="$PWD/mac/DerivedData/Build/Products" \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGN_IDENTITY="-"
+      - name: Verify Universal binary and ad-hoc signature
+        run: |
+          APP="mac/DerivedData/Build/Products/Release/KAT-TODO.app"
+          test -d "$APP"
+          ARCHS="$(lipo -archs "$APP/Contents/MacOS/KAT-TODO")"
+          echo "Architectures: $ARCHS"
+          echo "$ARCHS" | grep -qw "x86_64"
+          echo "$ARCHS" | grep -qw "arm64"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+      - name: Package zip
+        run: ditto -c -k --sequesterRsrc --keepParent "mac/DerivedData/Build/Products/Release/KAT-TODO.app" KAT-TODO-Mac.zip
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kat-todo-mac
+          path: KAT-TODO-Mac.zip
+          if-no-files-found: error
+
+  build-win:
+    name: Build Windows NSIS installer
+    needs: verify-version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - name: Build installer
+        working-directory: windows
+        run: |
+          npm ci
+          npm run dist
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kat-todo-win
+          path: windows/dist/KAT-TODO-Setup.exe
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [verify-version, test-windows, build-mac, build-win]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Generate SHA-256 checksums
+        working-directory: release-artifacts
+        run: |
+          ls -la
+          sha256sum KAT-TODO-Mac.zip KAT-TODO-Setup.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-artifacts/KAT-TODO-Mac.zip
+            release-artifacts/KAT-TODO-Setup.exe
+            release-artifacts/SHA256SUMS.txt
+          body: |
+            ## Downloads
+
+            - **macOS (Universal — Apple Silicon & Intel, macOS 13+):** `KAT-TODO-Mac.zip`. Unzip and drag **KAT-TODO** into Applications.
+            - **Windows (x64, per-user):** `KAT-TODO-Setup.exe`. Installs without admin rights and opens automatically.
+
+            The binaries are not signed with a paid developer certificate, so on first launch:
+            - **Mac:** right-click **KAT-TODO** → **Open** → **Open** (or System Settings → Privacy & Security → **Open Anyway**).
+            - **Windows:** click **More info** → **Run anyway** on the SmartScreen prompt.
+
+            ## Verify checksums (SHA-256)
+
+            Compare against `SHA256SUMS.txt`:
+
+            ```sh
+            # macOS / Linux
+            shasum -a 256 KAT-TODO-Mac.zip
+            ```
+
+            ```powershell
+            # Windows PowerShell
+            Get-FileHash KAT-TODO-Setup.exe -Algorithm SHA256
+            ```

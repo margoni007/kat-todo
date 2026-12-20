@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: kat-bg:; object-src 'none'; base-uri 'none'"
+    />
+    <title>KAT-TODO Quick Add</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="quick-add.css" />
+  </head>
+  <body>
+    <div class="qa-shell">
+      <form class="qa-bar" id="qaForm">
+        <span class="qa-icon" aria-hidden="true">
+          <svg
+            class="ico ico-lg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+        <input
+          id="quickIn"
+          type="text"
+          maxlength="300"
+          autocomplete="off"
+          placeholder="Quick add a task…"
+          aria-label="New task"
+        />
+        <span class="qa-hints" aria-hidden="true">
+          <kbd>Enter</kbd>
+          <kbd>Esc</kbd>
+        </span>
+        <button class="qa-btn" type="submit">Add</button>
+      </form>
+    </div>
+    <script src="sfx.js"></script>
+    <script src="quick-add.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "base": {
+    "id": "ginger",
+    "name": "Ginger",
+    "fur": "e88c3e",
+    "stripe": "c46626",
+    "chest": "ffeccd",
+    "outline": "2e180e",
+    "eye": "22140c"
+  },
+  "presets": [
+    { "id": "ginger", "name": "Ginger", "fur": "e88c3e", "stripe": "c46626", "chest": "ffeccd", "outline": "2e180e", "eye": "22140c" },
+    { "id": "golden", "name": "Golden", "fur": "f2b43c", "stripe": "d8952a", "chest": "fff0c8", "outline": "3a2410", "eye": "22140c" },
+    { "id": "cream", "name": "Cream", "fur": "f3d9b1", "stripe": "e0be8f", "chest": "fff6e8", "outline": "4a3420", "eye": "22140c" },
+    { "id": "white", "name": "White", "fur": "f7f6f2", "stripe": "e2e0da", "chest": "ffffff", "outline": "3a3a40", "eye": "22140c" },
+    { "id": "grey", "name": "Grey tabby", "fur": "9a9aa2", "stripe": "76767e", "chest": "e6e6ea", "outline": "2a2a30", "eye": "22140c" },
+    { "id": "blue", "name": "Blue grey", "fur": "7d8aa3", "stripe": "65718a", "chest": "b4bed0", "outline": "22283a", "eye": "22140c" },
+    { "id": "lilac", "name": "Lilac", "fur": "a99ab8", "stripe": "8b7ba0", "chest": "ece5f3", "outline": "2e2438", "eye": "22140c" },
+    { "id": "black", "name": "Black", "fur": "3c3c43", "stripe": "2c2c32", "chest": "55555e", "outline": "0f0f12", "eye": "f2d65c" },
+    { "id": "tuxedo", "name": "Tuxedo", "fur": "34343a", "stripe": "26262b", "chest": "f4f4f0", "outline": "0e0e10", "eye": "f2d65c" },
+    { "id": "chocolate", "name": "Chocolate", "fur": "7a4a32", "stripe": "5e3726", "chest": "c9a189", "outline": "26140c", "eye": "f2d65c" },
+    { "id": "peach", "name": "Peach", "fur": "f6b08a", "stripe": "e08f68", "chest": "fff1e6", "outline": "3e2016", "eye": "22140c" },
+    { "id": "sakura", "name": "Sakura", "fur": "f6c3d6", "stripe": "e3a0bc", "chest": "fff0f6", "outline": "4a2434", "eye": "22140c" }
+  ]
+}

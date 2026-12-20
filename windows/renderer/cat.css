@@ -1,0 +1,146 @@
+html,
+body {
+  margin: 0;
+  width: 160px;
+  height: 128px;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+#stage {
+  position: relative;
+  width: 160px;
+  height: 128px;
+}
+
+#c {
+  width: 160px;
+  height: 128px;
+  cursor: pointer;
+  image-rendering: pixelated;
+  background-image: url(cat.png);
+  background-position: 0 0;
+  background-size: 3840px 128px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.28));
+  transition: opacity 0.26s ease;
+}
+
+#c.flipped {
+  transform: scaleX(-1);
+}
+
+#c.poof {
+  animation: poof 0.3s steps(3) forwards;
+}
+
+#c.celebrate {
+  animation: celebrate 0.45s ease-out;
+}
+
+@keyframes poof {
+  to {
+    opacity: 0;
+    transform: scale(0.25) translateY(-18px);
+  }
+}
+
+#c.flipped.poof {
+  animation: poofFlip 0.3s steps(3) forwards;
+}
+
+@keyframes poofFlip {
+  to {
+    opacity: 0;
+    transform: scaleX(-1) scale(0.25) translateY(-18px);
+  }
+}
+
+@keyframes celebrate {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-10px);
+  }
+}
+
+#c.flipped.celebrate {
+  animation: celebrateFlip 0.45s ease-out;
+}
+
+@keyframes celebrateFlip {
+  0%,
+  100% {
+    transform: scaleX(-1) translateY(0);
+  }
+  40% {
+    transform: scaleX(-1) translateY(-10px);
+  }
+}
+
+.sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  color: #7cc4e8;
+}
+
+#stage:hover .sparkles {
+  opacity: 1;
+}
+
+.sp {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.sp-1 {
+  top: 16px;
+  right: 26px;
+  animation: twinkle 1.2s ease-in-out infinite;
+}
+
+.sp-2 {
+  top: 28px;
+  left: 22px;
+  width: 11px;
+  height: 11px;
+  color: #f2d65c;
+  animation: twinkle 1.2s ease-in-out 0.4s infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #c.poof,
+  #c.flipped.poof {
+    animation: none;
+    opacity: 0;
+  }
+
+  #c.celebrate,
+  #c.flipped.celebrate {
+    animation: none;
+  }
+
+  .sparkles {
+    display: none;
+  }
+}

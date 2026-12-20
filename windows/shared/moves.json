@@ -1,0 +1,23 @@
+{
+  "walk": { "frames": [1, 2, 3, 4], "fps": 8, "duration": 0, "weight": 0 },
+  "dash": { "frames": [5, 6, 7, 8], "fps": 9, "duration": 0, "weight": 0 },
+  "celebrate": { "frames": [21, 9, 21, 10], "fps": 5, "duration": 1.6, "weight": 0 },
+  "pet": { "frames": [10, 11, 12, 10], "fps": 4, "duration": 1.2, "weight": 0 },
+  "idleLoop": { "frames": [9, 9, 9, 9, 11, 12, 11, 12, 9, 9, 10, 10, 10, 9], "intervalMs": 450 },
+  "idles": [
+    { "frames": [0], "fps": 1, "duration": 1.0, "weight": 3, "label": "stands" },
+    { "frames": [9], "fps": 1, "duration": 2.2, "weight": 3, "label": "sits" },
+    { "frames": [10], "fps": 1, "duration": 1.8, "weight": 2, "label": "sits facing you" },
+    { "frames": [14], "fps": 1, "duration": 2.5, "weight": 2, "label": "loafs" },
+    { "frames": [15], "fps": 1, "duration": 3.5, "weight": 1, "label": "naps" },
+    { "frames": [16, 14], "fps": 1.5, "duration": 2.0, "weight": 1, "label": "rolls over" },
+    { "frames": [11, 12], "fps": 3, "duration": 2.2, "weight": 2, "label": "licks a paw" },
+    { "frames": [13, 9], "fps": 2.5, "duration": 2.2, "weight": 2, "label": "grooms" },
+    { "frames": [17], "fps": 1, "duration": 1.2, "weight": 2, "label": "arches its back" },
+    { "frames": [19], "fps": 1, "duration": 1.2, "weight": 1, "label": "stands up tall" },
+    { "frames": [20], "fps": 1, "duration": 1.8, "weight": 1, "label": "turns its back" },
+    { "frames": [21, 0], "fps": 3, "duration": 1.0, "weight": 2, "label": "hops" },
+    { "frames": [22, 23], "fps": 2, "duration": 1.6, "weight": 2, "label": "sniffs around" },
+    { "frames": [18], "fps": 1, "duration": 1.0, "weight": 1, "label": "hisses" }
+  ]
+}

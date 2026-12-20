@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KAT-TODO State Schema v2",
+  "type": "object",
+  "required": ["schemaVersion", "items", "archive", "settings", "runtime"],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "items": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/todoItem" }
+    },
+    "archive": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/archivedItem" }
+    },
+    "settings": { "$ref": "#/$defs/settings" },
+    "runtime": { "$ref": "#/$defs/runtime" }
+  },
+  "$defs": {
+    "priority": { "enum": ["none", "normal", "high"] },
+    "due": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+      ]
+    },
+    "todoItem": {
+      "type": "object",
+      "required": ["id", "text", "done", "created", "completedAt", "due", "priority", "order"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "done": { "type": "boolean" },
+        "created": { "type": "number" },
+        "completedAt": { "oneOf": [{ "type": "null" }, { "type": "number" }] },
+        "due": { "$ref": "#/$defs/due" },
+        "priority": { "$ref": "#/$defs/priority" },
+        "order": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "archivedItem": {
+      "type": "object",
+      "required": ["id", "text", "created", "completedAt", "due", "priority"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "created": { "type": "number" },
+        "completedAt": { "type": "number" },
+        "due": { "$ref": "#/$defs/due" },
+        "priority": { "$ref": "#/$defs/priority" }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "every": { "enum": [900, 1800, 3600, 7200, 10800] },
+        "popOn": { "type": "boolean" },
+        "snoozeUntil": { "type": "number", "minimum": 0 },
+        "theme": { "enum": ["system", "dark", "light"] },
+        "popBg": { "enum": ["auto", "dark", "light", "image"] },
+        "coat": { "type": "string", "pattern": "^[a-z]{1,20}$" },
+        "customFur": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+        "customChest": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+        "dailyCheckIn": { "type": "boolean" },
+        "openAtLogin": { "type": "boolean" },
+        "quietHours": {
+          "type": "object",
+          "required": ["enabled", "start", "end"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "start": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+            "end": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" }
+          }
+        },
+        "pauseInFullscreen": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "globalHotkey": { "type": "string", "maxLength": 64 },
+        "updateRepo": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "activeDay": { "type": "string" },
+        "activeSeconds": { "type": "number", "minimum": 0 },
+        "checkInDay": { "type": "string" },
+        "firstRunDone": { "type": "boolean" },
+        "lastSlot": { "type": ["integer", "null"] }
+      }
+    }
+  }
+}

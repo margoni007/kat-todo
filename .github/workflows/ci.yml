@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-assets:
+    name: Verify synced assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify cross-platform assets match
+        run: node scripts/sync-assets.mjs --verify
+
+  windows-unit-and-ui:
+    name: Windows lint, unit & UI tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint and format check
+        run: npm run lint
+      - name: Run unit tests
+        run: npm test
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run UI tests
+        run: npm run test:ui
+      - name: Run Electron IPC smoke test
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y xvfb
+          fi
+          npm run test:electron
+      - name: Upload Playwright report and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            windows/playwright-report/
+            windows/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  macos-build-test:
+    name: macOS build & tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify cross-platform assets match
+        run: node scripts/sync-assets.mjs --verify
+      - name: Run Swift tests
+        run: swift test --package-path mac
+      - name: Build Universal Release app
+        run: |
+          xcodebuild build \
+            -project mac/KAT-TODO.xcodeproj \
+            -target KatTodo \
+            -configuration Release \
+            CONFIGURATION_BUILD_DIR="$PWD/mac/DerivedData/Build/Products/Release" \
+            OBJROOT="$PWD/mac/DerivedData/Build/Intermediates" \
+            SYMROOT="$PWD/mac/DerivedData/Build/Products" \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGN_IDENTITY="-"
+      - name: Verify Universal binary and ad-hoc signature
+        run: |
+          APP="mac/DerivedData/Build/Products/Release/KAT-TODO.app"
+          test -d "$APP"
+          ARCHS="$(lipo -archs "$APP/Contents/MacOS/KAT-TODO")"
+          echo "Architectures: $ARCHS"
+          echo "$ARCHS" | grep -qw "x86_64"
+          echo "$ARCHS" | grep -qw "arm64"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+  windows-package:
+    name: Windows NSIS package & install smoke
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - name: Build Windows installer
+        working-directory: windows
+        run: |
+          npm ci
+          npm run dist
+          if (-not (Test-Path "dist/KAT-TODO-Setup.exe")) {
+            throw "Expected windows/dist/KAT-TODO-Setup.exe to exist"
+          }
+      - name: Verify silent install and uninstall
+        run: |
+          $installer = (Resolve-Path "windows/dist/KAT-TODO-Setup.exe").Path
+          $installDir = Join-Path $env:LOCALAPPDATA "Programs\KAT-TODO"
+          $exePath = Join-Path $installDir "KAT-TODO.exe"
+          $uninstaller = Join-Path $installDir "Uninstall KAT-TODO.exe"
+          $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\KAT-TODO.lnk"
+          $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) "KAT-TODO.lnk"
+          $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+
+          Start-Process -FilePath $installer -ArgumentList "/S" -Wait -NoNewWindow
+          Start-Sleep -Seconds 3
+
+          if (-not (Test-Path $exePath)) { throw "Installed exe not found: $exePath" }
+          if (-not (Test-Path $uninstaller)) { throw "Uninstaller not found: $uninstaller" }
+          if (-not (Test-Path $startMenu)) { throw "Start Menu shortcut not found: $startMenu" }
+          if (-not (Test-Path $desktop)) { throw "Desktop shortcut not found: $desktop" }
+
+          # Smoke-launch the installed binary to catch fuse/ASAR/startup crashes
+          $proc = Start-Process -FilePath $exePath -ArgumentList "--hidden" -PassThru
+          Start-Sleep -Seconds 5
+          if ($proc.HasExited) {
+            throw "Installed KAT-TODO.exe exited unexpectedly with code $($proc.ExitCode)"
+          }
+          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          Get-Process -Name "KAT-TODO" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
+          Start-Process -FilePath $uninstaller -ArgumentList "/S", "_?=$installDir" -Wait -NoNewWindow
+          Remove-Item -Path $uninstaller -Force -ErrorAction SilentlyContinue
+          Remove-Item -Path $installDir -Recurse -Force -ErrorAction SilentlyContinue
+
+          $deadline = (Get-Date).AddSeconds(20)
+          while ((Test-Path $installDir) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 1
+          }
+          if (Test-Path $installDir) { throw "Install directory still present after uninstall: $installDir" }
+
+          if (Test-Path $runKey) {
+            $props = Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue
+            foreach ($name in @("KAT-TODO", "electron.app.KAT-TODO", "com.logesh.kattodo")) {
+              if ($null -ne $props -and $null -ne $props.$name) {
+                throw "Stale Run key value '$name' still present after uninstall"
+              }
+            }
+          }
+          Write-Host "Silent install, shortcuts, and silent uninstall verified."

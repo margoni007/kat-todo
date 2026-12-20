@@ -1,20 +1,29 @@
 {
   "name": "kat-todo",
   "productName": "KAT-TODO",
-  "version": "1.0.0",
+  "version": "2.0.1",
   "description": "A to-do list a pixel cat brings to you",
   "author": "Logesh",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --x64"
+    "dist": "electron-builder --win nsis --x64",
+    "test": "node --test test/*.test.js",
+    "test:ui": "playwright test test/ui.spec.js",
+    "test:electron": "ELECTRON_SMOKE=1 xvfb-run -a playwright test test/electron-smoke.spec.js",
+    "lint": "eslint . && prettier --check --no-error-on-unmatched-pattern \"*.{js,mjs}\" \"lib/**/*.js\" \"renderer/*.{js,css,html}\" \"test/**/*.js\"",
+    "format": "prettier --write --no-error-on-unmatched-pattern \"*.{js,mjs}\" \"lib/**/*.js\" \"renderer/*.{js,css,html}\" \"test/**/*.js\"",
+    "sync-assets": "node ../scripts/sync-assets.mjs",
+    "verify-assets": "node ../scripts/sync-assets.mjs --verify"
   },
   "build": {
     "appId": "com.logesh.kattodo",
     "productName": "KAT-TODO",
     "files": [
       "main.js",
-      "preload.js",
+      "preload-*.js",
+      "lib/**/*",
+      "shared/**/*",
       "renderer/**/*",
       "build/icon.png"
     ],
@@ -32,7 +41,9 @@
       "runAfterFinish": true,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "artifactName": "KAT-TODO-Setup.${ext}"
+      "artifactName": "KAT-TODO-Setup.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
     },
     "directories": {
       "output": "dist"
@@ -40,9 +51,15 @@
     "afterPack": "./afterPack.js"
   },
   "devDependencies": {
-    "electron": "^45.5.0",
-    "electron-builder": "^26.18.0",
-    "resedit": "^2.0.3"
+    "@electron/fuses": "1.8.0",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "resedit": "2.0.3"
   },
   "license": "MIT"
 }
