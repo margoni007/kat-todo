@@ -1,7 +1,7 @@
 {
   "name": "kat-todo",
   "productName": "KAT-TODO",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "A to-do list a pixel cat brings to you",
   "author": "Logesh",
   "main": "main.js",
