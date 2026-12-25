@@ -124,17 +124,25 @@ struct IdleCat: View {
 struct LEDBackground: View {
     var strength: Double = 0.82
     var body: some View {
-        ZStack {
-            Color.black
-            if let led = Assets.led {
-                Image(nsImage: led).resizable().scaledToFill()
+        // The LED image is tall (640×1137) and scaledToFill overflows its container by hundreds of
+        // points. `clipShape` on the parent only clips drawing, not hit testing, so the invisible
+        // overflow used to sit on top of the tab bar and swallow clicks. Size the image to the
+        // container via overlay, clip it here, and make the whole background ignore the mouse.
+        Color.black
+            .overlay {
+                if let led = Assets.led {
+                    Image(nsImage: led).resizable().scaledToFill()
+                }
             }
-            LinearGradient(
-                colors: [.black.opacity(strength), .black.opacity(0.45), .black.opacity(0.22)],
-                startPoint: .bottomLeading,
-                endPoint: .topTrailing
-            )
-        }
+            .overlay {
+                LinearGradient(
+                    colors: [.black.opacity(strength), .black.opacity(0.45), .black.opacity(0.22)],
+                    startPoint: .bottomLeading,
+                    endPoint: .topTrailing
+                )
+            }
+            .clipped()
+            .allowsHitTesting(false)
     }
 }
 
@@ -201,17 +209,23 @@ enum CardStyle {
             LEDBackground(strength: 0.88)
         case .light:
             LightDots()
+                .allowsHitTesting(false)
         case .image(let img):
-            ZStack {
-                Color.black
-                Image(nsImage: img).resizable().scaledToFill()
-                // Adaptive dual-layer dark scrim keeps white text legible even over bright images.
-                LinearGradient(
-                    colors: [.black.opacity(0.72), .black.opacity(0.48), .black.opacity(0.62)],
-                    startPoint: .bottom,
-                    endPoint: .top
-                )
-            }
+            // Same overflow fix as LEDBackground: a custom image can be any shape.
+            Color.black
+                .overlay {
+                    Image(nsImage: img).resizable().scaledToFill()
+                }
+                .overlay {
+                    // Adaptive dual-layer dark scrim keeps white text legible even over bright images.
+                    LinearGradient(
+                        colors: [.black.opacity(0.72), .black.opacity(0.48), .black.opacity(0.62)],
+                        startPoint: .bottom,
+                        endPoint: .top
+                    )
+                }
+                .clipped()
+                .allowsHitTesting(false)
         }
     }
 
@@ -1454,7 +1468,7 @@ struct MainView: View {
                 settingsCard("Updates & Privacy", palette: p) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("KAT-TODO \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0.1")")
+                            Text("KAT-TODO \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.0.2")")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(p.ink)
                             Text("Sandboxed with zero network access inside the app.")
